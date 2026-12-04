@@ -17,7 +17,12 @@ export const registerBody = z.object({
   email,
   name,
   // bcrypt ignores everything past 72 bytes, so longer passwords are refused.
-  password: z.string().min(8).max(72),
+  password: z
+    .string()
+    .min(8)
+    .max(72)
+    .regex(/[A-Za-z]/, 'Password must contain a letter')
+    .regex(/[0-9]/, 'Password must contain a number'),
 });
 
 export const loginBody = z.object({

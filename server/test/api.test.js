@@ -178,7 +178,16 @@ test('registration validates input', async () => {
     body: { email: 'not-an-email', name: '', password: 'short' },
   });
   assert.equal(bad.status, 400);
-  assert.deepEqual(bad.body.details.map((detail) => detail.field).sort(), ['email', 'name', 'password']);
+  const fields = new Set(bad.body.details.map((detail) => detail.field));
+  assert.deepEqual([...fields].sort(), ['email', 'name', 'password']);
+});
+
+test('registration refuses a password without a number', async () => {
+  const res = await api('POST', '/api/auth/register', {
+    body: { email: 'weak@test.local', name: 'Weak', password: 'onlyletters' },
+  });
+  assert.equal(res.status, 400);
+  assert.deepEqual(res.body.details.map((detail) => detail.field), ['password']);
 });
 
 test('registration creates a customer, hashes the password, returns a token', async () => {

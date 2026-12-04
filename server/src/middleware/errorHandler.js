@@ -9,7 +9,7 @@ export function notFound(req, res) {
 // errors thrown in async handlers here automatically.
 // (The unused `next` parameter is required: Express recognises an error
 // handler by its four arguments.)
-export function errorHandler(error, req, res, next) {
+export function errorHandler(error, req, res, _next) {
   if (error instanceof HttpError) {
     return res.status(error.status).json({ error: error.message, details: error.details });
   }

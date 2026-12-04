@@ -14,6 +14,8 @@ ordersRouter.use(requireAuth);
 const ORDER_SELECT = `
   SELECT o.id,
          o.user_id          AS "userId",
+         (SELECT name  FROM users WHERE id = o.user_id) AS "customerName",
+         (SELECT email FROM users WHERE id = o.user_id) AS "customerEmail",
          o.status,
          o.total_price      AS "totalPrice",
          o.delivery_address AS address,

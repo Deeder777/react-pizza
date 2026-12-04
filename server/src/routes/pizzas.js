@@ -53,7 +53,7 @@ async function assertCategoryExists(client, categoryId) {
   }
 }
 
-// GET /api/pizzas?category=1&search=сыр&sort=price&order=desc
+// GET /api/pizzas?category=1&search=cheese&sort=price&order=desc
 pizzasRouter.get('/', validate({ query: pizzaListQuery }), async (req, res) => {
   const { category, search, sort, order } = req.valid.query;
 
