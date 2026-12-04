@@ -5,7 +5,7 @@
 //   npm test
 
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -39,6 +39,9 @@ async function api(method, path, { body, token } = {}) {
 
 before(async () => {
   databaseDir = await mkdtemp(join(tmpdir(), 'pizza-test-db-'));
+  // A stand-in for the built React app, to test that the API serves it.
+  await mkdir(databaseDir + '-frontend');
+  await writeFile(join(databaseDir + '-frontend', 'index.html'), '<div id="root"></div>');
   postgres = new EmbeddedPostgres({
     databaseDir,
     user: 'postgres',
@@ -58,6 +61,7 @@ before(async () => {
     BCRYPT_ROUNDS: '4',
     RATE_LIMIT_ENABLED: 'false',
     CORS_ORIGIN: 'http://localhost:5173',
+    FRONTEND_DIR: databaseDir + '-frontend',
     ADMIN_EMAIL: ADMIN.email,
     ADMIN_PASSWORD: ADMIN.password,
   });
@@ -82,6 +86,7 @@ after(async () => {
   await pool?.end();
   await postgres?.stop();
   await rm(databaseDir, { recursive: true, force: true });
+  await rm(databaseDir + '-frontend', { recursive: true, force: true });
 });
 
 test('health check reports ok and security headers are set', async () => {
@@ -123,29 +128,29 @@ test('seed data: five categories and five pizzas, seeded once', async () => {
 });
 
 test('a pizza has the shape the frontend expects', async () => {
-  const { body } = await api('GET', '/api/pizzas?search=Сырная');
+  const { body } = await api('GET', '/api/pizzas?search=Four');
   assert.equal(body.length, 1);
   assert.deepEqual(Object.keys(body[0]).sort(), [
     'categoryId', 'id', 'imageUrl', 'price', 'rating', 'sizes', 'title', 'types',
   ]);
-  assert.equal(body[0].price, 245);
+  assert.equal(body[0].price, 49000);
   assert.deepEqual(body[0].sizes, [26, 30]);
   assert.deepEqual(body[0].types, [0, 1]);
 });
 
 test('pizzas can be filtered, searched and sorted', async () => {
   const categories = (await api('GET', '/api/categories')).body;
-  const meat = categories.find((category) => category.name === 'Мясные');
+  const meat = categories.find((category) => category.name === 'Meat');
 
   const filtered = await api('GET', `/api/pizzas?category=${meat.id}`);
-  assert.equal(filtered.body.length, 3);
+  assert.equal(filtered.body.length, 2);
   assert.ok(filtered.body.every((pizza) => pizza.categoryId === meat.id));
 
   const byPrice = (await api('GET', '/api/pizzas?sort=price')).body.map((pizza) => pizza.price);
-  assert.deepEqual(byPrice, [245, 385, 395, 445, 450]);
+  assert.deepEqual(byPrice, [49000, 77000, 79000, 89000, 95000]);
 
   const byPriceDesc = (await api('GET', '/api/pizzas?sort=price&order=desc')).body.map((p) => p.price);
-  assert.deepEqual(byPriceDesc, [450, 445, 395, 385, 245]);
+  assert.deepEqual(byPriceDesc, [95000, 89000, 79000, 77000, 49000]);
 
   const byRating = (await api('GET', '/api/pizzas')).body.map((pizza) => pizza.rating);
   assert.deepEqual(byRating, [9, 8, 7, 6, 5]);
@@ -242,7 +247,7 @@ test('a token signed with another secret is refused', async () => {
 let newPizzaId;
 
 test('menu changes: 401 without token, 403 for customers', async () => {
-  const pizza = { title: 'Маргарита', price: 300, imageUrl: '/pizzas/cheese.png', categoryId: 1, sizes: [26], types: [0] };
+  const pizza = { title: 'Margherita', price: 300, imageUrl: '/pizzas/cheese.png', categoryId: 1, sizes: [26], types: [0] };
   assert.equal((await api('POST', '/api/pizzas', { body: pizza })).status, 401);
   assert.equal((await api('POST', '/api/pizzas', { body: pizza, token: tokens.anna })).status, 403);
   assert.equal((await api('PUT', '/api/pizzas/1', { body: pizza, token: tokens.anna })).status, 403);
@@ -266,7 +271,7 @@ test('admin creates, updates and deletes a pizza', async () => {
 
   const created = await api('POST', '/api/pizzas', {
     token: tokens.admin,
-    body: { title: 'Маргарита', price: 300, imageUrl: '/pizzas/cheese.png', categoryId, sizes: [30, 26, 26], types: [0] },
+    body: { title: 'Margherita', price: 300, imageUrl: '/pizzas/cheese.png', categoryId, sizes: [30, 26, 26], types: [0] },
   });
   assert.equal(created.status, 201);
   assert.deepEqual(created.body.sizes, [26, 30]);
@@ -276,10 +281,10 @@ test('admin creates, updates and deletes a pizza', async () => {
 
   const updated = await api('PUT', `/api/pizzas/${newPizzaId}`, {
     token: tokens.admin,
-    body: { title: 'Маргарита XL', price: 350, imageUrl: '/pizzas/cheese.png', rating: 4, categoryId, sizes: [40], types: [0, 1] },
+    body: { title: 'Margherita XL', price: 350, imageUrl: '/pizzas/cheese.png', rating: 4, categoryId, sizes: [40], types: [0, 1] },
   });
   assert.equal(updated.status, 200);
-  assert.equal(updated.body.title, 'Маргарита XL');
+  assert.equal(updated.body.title, 'Margherita XL');
   assert.equal(updated.body.price, 350);
   assert.deepEqual(updated.body.sizes, [40]);
   assert.deepEqual(updated.body.types, [0, 1]);
@@ -311,8 +316,8 @@ test('orders require login and valid input', async () => {
 
 test('an order is priced by the server, not by the client', async () => {
   const pizzas = (await api('GET', '/api/pizzas?sort=price')).body;
-  const cheese = pizzas.find((pizza) => pizza.price === 245); // sizes 26, 30
-  const mexican = pizzas.find((pizza) => pizza.price === 445); // traditional dough only
+  const cheese = pizzas.find((pizza) => pizza.price === 49000); // sizes 26, 30
+  const mexican = pizzas.find((pizza) => pizza.price === 89000); // traditional dough only
 
   // Mexican pizza is not offered with thin dough; cheese not in 40 cm.
   const wrongDough = await api('POST', '/api/orders', {
@@ -342,10 +347,10 @@ test('an order is priced by the server, not by the client', async () => {
   });
   assert.equal(res.status, 201);
   assert.equal(res.body.status, 'pending');
-  assert.equal(res.body.totalPrice, 245 * 3 + 445);
+  assert.equal(res.body.totalPrice, 49000 * 3 + 89000);
   assert.equal(res.body.items.length, 2);
   assert.deepEqual(res.body.items[0], {
-    pizzaId: cheese.id, title: 'Сырная', imageUrl: '/pizzas/cheese.png', size: 26, type: 0, quantity: 3, unitPrice: 245,
+    pizzaId: cheese.id, title: 'Four Cheese', imageUrl: '/pizzas/cheese.png', size: 26, type: 0, quantity: 3, unitPrice: 49000,
   });
   annaOrderId = res.body.id;
 });
@@ -386,7 +391,7 @@ test('a later price change does not alter an existing order', async () => {
   assert.equal(raised.status, 200);
 
   const afterwards = (await api('GET', `/api/orders/${annaOrderId}`, { token: tokens.anna })).body;
-  assert.equal(afterwards.items[0].unitPrice, 245);
+  assert.equal(afterwards.items[0].unitPrice, 49000);
   assert.equal(afterwards.totalPrice, before.totalPrice);
 });
 
@@ -407,4 +412,16 @@ test('admin updates order status; only pending orders can be cancelled', async (
   // Its items are removed with it.
   const { rows } = await pool.query('SELECT count(*)::int AS n FROM order_items WHERE order_id = $1', [annaOrderId]);
   assert.equal(rows[0].n, 0);
+});
+
+test('the built frontend is served for page URLs, but unknown API routes stay 404 JSON', async () => {
+  const page = await fetch(`${baseUrl}/orders/5`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  assert.match(await page.text(), /id="root"/);
+  assert.ok(page.headers.get('content-security-policy'));
+
+  const missing = await api('GET', '/api/does-not-exist');
+  assert.equal(missing.status, 404);
+  assert.deepEqual(missing.body, { error: 'Route not found' });
 });

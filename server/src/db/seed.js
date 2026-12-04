@@ -2,16 +2,17 @@ import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
 import { pool, withTransaction } from './pool.js';
 
-// Same order as CATEGORIES in the frontend (src/types/pizza.ts).
-const CATEGORIES = ['Мясные', 'Вегетарианская', 'Гриль', 'Острые', 'Закрытые'];
+// The categories offered in the menu filter.
+const CATEGORIES = ['Meat', 'Vegetarian', 'Grill', 'Spicy', 'Calzone'];
 
-// Same data as the frontend's public/pizzas.json.
+// Starting menu. Prices are whole Uzbek so'm (UZS); images live in the
+// frontend's public/pizzas folder.
 const PIZZAS = [
-  { title: 'Чизбургер-пицца', price: 395, imageUrl: '/pizzas/cheeseburger.png', sizes: [26, 30, 40], types: [0, 1], category: 'Мясные', rating: 8 },
-  { title: 'Сырная', price: 245, imageUrl: '/pizzas/cheese.png', sizes: [26, 30], types: [0, 1], category: 'Вегетарианская', rating: 6 },
-  { title: 'Мексиканская', price: 445, imageUrl: '/pizzas/mexican.png', sizes: [26, 30, 40], types: [1], category: 'Острые', rating: 7 },
-  { title: 'Креветки по-азиатски', price: 450, imageUrl: '/pizzas/shrimp.png', sizes: [26, 30, 40], types: [0, 1], category: 'Мясные', rating: 9 },
-  { title: 'Сырный цыпленок', price: 385, imageUrl: '/pizzas/chicken.png', sizes: [26, 30, 40], types: [0, 1], category: 'Мясные', rating: 5 },
+  { title: 'Cheeseburger Pizza', price: 79000, imageUrl: '/pizzas/cheeseburger.png', sizes: [26, 30, 40], types: [0, 1], category: 'Meat', rating: 8 },
+  { title: 'Four Cheese', price: 49000, imageUrl: '/pizzas/cheese.png', sizes: [26, 30], types: [0, 1], category: 'Vegetarian', rating: 6 },
+  { title: 'Mexican', price: 89000, imageUrl: '/pizzas/mexican.png', sizes: [26, 30, 40], types: [1], category: 'Spicy', rating: 7 },
+  { title: 'Asian Shrimp', price: 95000, imageUrl: '/pizzas/shrimp.png', sizes: [26, 30, 40], types: [0, 1], category: 'Meat', rating: 9 },
+  { title: 'Cheesy Chicken', price: 77000, imageUrl: '/pizzas/chicken.png', sizes: [26, 30, 40], types: [0, 1], category: 'Grill', rating: 5 },
 ];
 
 // Fills an empty database with categories, pizzas and one admin account.

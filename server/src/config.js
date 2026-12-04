@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 // All environment variables are read in this one file, so the rest of the
 // code never touches process.env directly. If a required value is missing
 // the server refuses to start instead of failing later on a request.
@@ -35,4 +37,9 @@ export const config = {
     .filter(Boolean),
 
   rateLimitEnabled: process.env.RATE_LIMIT_ENABLED !== 'false',
+
+  // Folder with the built frontend. Defaults to <project root>/dist.
+  // Set FRONTEND_DIR to an empty value to run the API on its own.
+  frontendDir:
+    process.env.FRONTEND_DIR ?? fileURLToPath(new URL('../../dist', import.meta.url)),
 };
