@@ -20,46 +20,10 @@ Run the tests with `npm test`. They start their own temporary database.
 
 ## Deploy
 
-| Setting | Value |
-|---|---|
-| Root directory | `server` |
-| Build command | `npm install && npm run db:migrate && npm run db:seed` |
-| Start command | `npm start` |
-| Environment | `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_SSL=true`, `JWT_SECRET`, `CORS_ORIGIN` (the frontend URL), `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
+The API is deployed together with the frontend as one Render web service; see `render.yaml` and the
+"Deployment" section of the [main README](../README.md). Environment variables are documented in
+`.env.example`.
 
-## Endpoints
+## API
 
-All bodies are JSON. Protected routes need the header `Authorization: Bearer <token>`.
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| GET | `/api/health` | public | Service and database check |
-| POST | `/api/auth/register` | public | Create account: `{ email, name, password }` → `{ user, token }` |
-| POST | `/api/auth/login` | public | `{ email, password }` → `{ user, token }` |
-| GET | `/api/auth/me` | user | Own profile |
-| PATCH | `/api/auth/me` | user | Change name: `{ name }` |
-| GET | `/api/categories` | public | List categories |
-| GET | `/api/pizzas` | public | List pizzas. Query: `category`, `search`, `sort` (`rating`, `price`, `title`), `order` (`asc`, `desc`) |
-| GET | `/api/pizzas/:id` | public | One pizza |
-| POST | `/api/pizzas` | admin | Create: `{ title, price, imageUrl, categoryId, sizes, types, rating? }` |
-| PUT | `/api/pizzas/:id` | admin | Replace a pizza (same body as create) |
-| DELETE | `/api/pizzas/:id` | admin | Delete a pizza that has never been ordered |
-| POST | `/api/orders` | user | Place order: `{ address, phone, items: [{ pizzaId, size, type, quantity }] }` |
-| GET | `/api/orders` | user | Own orders (admin: all orders) |
-| GET | `/api/orders/:id` | user | One order |
-| PATCH | `/api/orders/:id/status` | admin | `{ status }`: `pending`, `preparing`, `delivering`, `completed`, `cancelled` |
-| DELETE | `/api/orders/:id` | user | Cancel own pending order (admin: any order) |
-
-## Status codes
-
-| Code | Meaning |
-|---|---|
-| 200, 201, 204 | Success (201 for created, 204 for deleted) |
-| 400 | Validation failed; `details` lists each field |
-| 401 | Missing, invalid or expired token; wrong login |
-| 403 | Logged in, but not an admin |
-| 404 | Not found (also returned for another user's order) |
-| 409 | Conflict: email already registered, pizza already ordered, order no longer pending |
-| 429 | Too many requests |
-
-Errors have the shape `{ "error": "message", "details": [...] }`.
+Endpoints, request/response examples and status codes: [../docs/API.md](../docs/API.md).
