@@ -1,31 +1,29 @@
-import { CATEGORIES } from '../types/pizza';
+import type { Category } from '../types/pizza';
 import './Categories.scss';
 
-// "Все" isn't a category any pizza actually has — it means "no filter
-// applied". We add it here, at the UI layer only, on top of the real
-// category list from types/pizza.ts. Reusing that array instead of
-// retyping the five names again keeps a single source of truth.
-const tabs = ['Все', ...CATEGORIES];
-
 type CategoriesProps = {
-  value: number;
-  onChangeCategory: (index: number) => void;
+  categories: Category[];
+  value: number | null; // null = "All"
+  onChangeCategory: (categoryId: number | null) => void;
 };
 
-// This component no longer decides which tab is active — it's told,
-// via `value`, and it reports clicks back up via `onChangeCategory`
-// instead of handling them itself. That's what "controlled" means:
-// the data lives in the parent, this component just displays it.
-function Categories({ value, onChangeCategory }: CategoriesProps) {
+// "All" is not a category any pizza belongs to: it means "no filter", so it
+// is added here in the UI only, in front of the list from the API.
+function Categories({ categories, value, onChangeCategory }: CategoriesProps) {
+  const tabs = [{ id: null, name: 'All' }, ...categories];
+
   return (
-    <ul className="categories">
-      {tabs.map((tab, index) => (
-        <li
-          key={tab}
-          className={index === value ? 'active' : ''}
-          onClick={() => onChangeCategory(index)}
-        >
-          {tab}
+    <ul className="categories" aria-label="Pizza categories">
+      {tabs.map((tab) => (
+        <li key={tab.id ?? 'all'}>
+          <button
+            type="button"
+            className={tab.id === value ? 'active' : ''}
+            aria-pressed={tab.id === value}
+            onClick={() => onChangeCategory(tab.id)}
+          >
+            {tab.name}
+          </button>
         </li>
       ))}
     </ul>

@@ -25,3 +25,11 @@
     background-color: rgba(255, 255, 255, 0.25);
   }
 }
+
+// Phones: show only the icon and the number of pizzas.
+@media (max-width: 480px) {
+  .cart-button__sum,
+  .cart-button__divider {
+    display: none;
+  }
+}

@@ -213,3 +213,60 @@
     font-size: 15px;
   }
 }
+
+// Phones: the cart line wraps onto two rows and the buttons stack.
+@media (max-width: 640px) {
+  .cart-top h2 {
+    font-size: 20px;
+  }
+
+  .cart-item {
+    flex-wrap: wrap;
+    gap: 12px;
+    position: relative;
+    padding-right: 36px;
+
+    &__info {
+      flex: 1 1 calc(100% - 90px);
+    }
+
+    &__count {
+      margin-left: 82px;
+    }
+
+    &__price {
+      margin-left: auto;
+      width: auto;
+    }
+
+    &__remove {
+      position: absolute;
+      top: 0;
+      right: 0;
+    }
+  }
+
+  .cart-bottom__details {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cart-bottom__buttons {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 12px;
+
+    .button-outline {
+      justify-content: center;
+    }
+  }
+
+  .cart-empty {
+    padding: 40px 20px 20px;
+  }
+}
+
+.circle-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -4,13 +4,16 @@
   list-style: none;
   flex-wrap: wrap;
 
-  li {
+  button {
     padding: 10px 20px;
+    border: 0;
+    background: none;
+    font-family: inherit;
     font-size: 14px;
     font-weight: 600;
     color: var(--gray-text);
     border-radius: 30px;
-    cursor: pointer; // becomes genuinely clickable in Lesson 4
+    cursor: pointer;
     transition: background-color 0.15s ease-in-out;
 
     &.active {
@@ -20,6 +23,21 @@
 
     &:hover:not(.active) {
       background-color: var(--gray-bg);
+    }
+  }
+}
+
+// Phones: one row that scrolls sideways instead of wrapping onto many lines.
+@media (max-width: 640px) {
+  .categories {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -20px;
+    padding: 0 20px 4px;
+    scrollbar-width: none;
+
+    button {
+      white-space: nowrap;
     }
   }
 }
