@@ -1,6 +1,6 @@
 # React Pizza – REST API
 
-Base URL: `https://<your-app>.onrender.com/api` in production, `http://localhost:3000/api` locally.
+Base URL: `https://react-pizza-0yoy.onrender.com/api` in production, `http://localhost:3000/api` locally.
 
 * All request and response bodies are JSON (`Content-Type: application/json`).
 * Protected endpoints need the header `Authorization: Bearer <token>`. The token is returned by

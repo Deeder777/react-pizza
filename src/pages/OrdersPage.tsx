@@ -28,7 +28,7 @@ function OrdersPage() {
     <div className="content">
       <h2 className="page-title">My orders</h2>
 
-      {placedOrderId && (
+      {placedOrderId && myOrders.some((order) => order.id === placedOrderId) && (
         <p className="alert-success mb-6" role="status">
           Thank you! Order #{placedOrderId} has been placed. We will start preparing it shortly.
         </p>
