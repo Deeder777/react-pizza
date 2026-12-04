@@ -1,28 +1,42 @@
-import type { Pizza } from '../types/pizza';
+import type { Category, Pizza } from '../types/pizza';
+import { apiRequest } from './client';
 
-// Anything inside /public is served as-is by Vite, so this file
-// plays the role of a "backend" for us. Later you could swap this one
-// string for a real API address and nothing else in the app changes.
-const PIZZAS_URL = '/pizzas.json';
+export type SortProperty = 'rating' | 'price' | 'title';
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export type PizzaFilters = {
+  categoryId: number | null;
+  search: string;
+  sort: SortProperty;
+};
 
-// This is the queryFn: a plain async function that returns the data
-// (or throws). It knows NOTHING about React or TanStack Query.
-export async function fetchPizzas(): Promise<Pizza[]> {
-  // Fake slow network, so you can actually SEE the loading state.
-  // Delete this line when you're done experimenting.
-  await sleep(800);
+// Filtering, searching and sorting all happen in the database; the
+// browser only builds the query string.
+export function fetchPizzas({ categoryId, search, sort }: PizzaFilters): Promise<Pizza[]> {
+  const params = new URLSearchParams({ sort });
+  if (categoryId !== null) params.set('category', String(categoryId));
+  if (search.trim()) params.set('search', search.trim());
+  return apiRequest<Pizza[]>(`/api/pizzas?${params}`);
+}
 
-  const res = await fetch(PIZZAS_URL);
+export function fetchPizza(id: number): Promise<Pizza> {
+  return apiRequest<Pizza>(`/api/pizzas/${id}`);
+}
 
-  // fetch() only rejects when the network itself fails. A 404 or a 500
-  // is still a "successful" fetch as far as the browser is concerned,
-  // so we must turn bad statuses into errors ourselves. TanStack Query
-  // only knows something went wrong if the queryFn throws.
-  if (!res.ok) {
-    throw new Error(`Server answered ${res.status}`);
-  }
+export function fetchCategories(): Promise<Category[]> {
+  return apiRequest<Category[]>('/api/categories');
+}
 
-  return res.json();
+// Admin only. The same body is used for create and update.
+export type PizzaInput = Omit<Pizza, 'id'>;
+
+export function createPizza(pizza: PizzaInput): Promise<Pizza> {
+  return apiRequest<Pizza>('/api/pizzas', { method: 'POST', body: pizza });
+}
+
+export function updatePizza(id: number, pizza: PizzaInput): Promise<Pizza> {
+  return apiRequest<Pizza>(`/api/pizzas/${id}`, { method: 'PUT', body: pizza });
+}
+
+export function deletePizza(id: number): Promise<void> {
+  return apiRequest<void>(`/api/pizzas/${id}`, { method: 'DELETE' });
 }

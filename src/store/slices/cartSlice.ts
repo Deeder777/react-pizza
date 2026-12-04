@@ -37,7 +37,8 @@ const cartSlice = createSlice({
     },
     incrementItem(state, action: PayloadAction<string>) {
       const existing = state.items.find((item) => item.id === action.payload);
-      if (!existing) return;
+      // The API accepts at most 50 of one pizza per order.
+      if (!existing || existing.count >= 50) return;
       existing.count += 1;
     },
     clearItems(state) {

@@ -25,4 +25,4 @@ dist-ssr
 
 # Backend secrets and local database files
 .env
-server/.pgdata
+server/.pgdata*
