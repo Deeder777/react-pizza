@@ -1,0 +1,25 @@
+.categories {
+  display: flex;
+  gap: 5px;
+  list-style: none;
+  flex-wrap: wrap;
+
+  li {
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gray-text);
+    border-radius: 30px;
+    cursor: pointer; // becomes genuinely clickable in Lesson 4
+    transition: background-color 0.15s ease-in-out;
+
+    &.active {
+      background-color: var(--black);
+      color: #fff;
+    }
+
+    &:hover:not(.active) {
+      background-color: var(--gray-bg);
+    }
+  }
+}

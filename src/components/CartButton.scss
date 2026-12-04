@@ -1,0 +1,27 @@
+.cart-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 25px;
+  border: none;
+  border-radius: 30px;
+  background-color: var(--orange);
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease-in-out;
+
+  &:hover {
+    background-color: var(--orange-dark);
+  }
+
+  &__divider {
+    width: 1px;
+    height: 25px;
+    margin: 0 6px;
+    background-color: rgba(255, 255, 255, 0.25);
+  }
+}

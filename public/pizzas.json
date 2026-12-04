@@ -1,0 +1,47 @@
+[
+  {
+    "id": "1",
+    "title": "Чизбургер-пицца",
+    "price": 395,
+    "imageUrl": "/pizzas/cheeseburger.png",
+    "sizes": [26, 30, 40],
+    "types": [0, 1],
+    "category": 0
+  },
+  {
+    "id": "2",
+    "title": "Сырная",
+    "price": 245,
+    "imageUrl": "/pizzas/cheese.png",
+    "sizes": [26, 30],
+    "types": [0, 1],
+    "category": 1
+  },
+  {
+    "id": "3",
+    "title": "Мексиканская",
+    "price": 445,
+    "imageUrl": "/pizzas/mexican.png",
+    "sizes": [26, 30, 40],
+    "types": [1],
+    "category": 3
+  },
+  {
+    "id": "4",
+    "title": "Креветки по-азиатски",
+    "price": 450,
+    "imageUrl": "/pizzas/shrimp.png",
+    "sizes": [26, 30, 40],
+    "types": [0, 1],
+    "category": 0
+  },
+  {
+    "id": "5",
+    "title": "Сырный цыпленок",
+    "price": 385,
+    "imageUrl": "/pizzas/chicken.png",
+    "sizes": [26, 30, 40],
+    "types": [0, 1],
+    "category": 0
+  }
+]

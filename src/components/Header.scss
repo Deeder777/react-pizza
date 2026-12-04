@@ -1,0 +1,29 @@
+.header {
+  padding: 40px 0;
+  border-bottom: 1px solid var(--gray-line);
+
+  &__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__logo {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    p {
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--gray-text);
+    }
+  }
+}

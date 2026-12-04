@@ -1,0 +1,35 @@
+/* Design tokens, read straight out of the Figma file */
+:root {
+  --orange: #fe5f1e;
+  --orange-dark: #ec6f2a;
+  --yellow: #ffdf8c;
+  --black: #2c2c2c;
+  --gray-text: #7b7b7b;
+  --gray-line: #f3f3f3;
+  --gray-bg: #f9f9f9;
+}
+
+/* The margin/padding/box-sizing reset now comes from Tailwind's preflight.
+   An unlayered `* { margin: 0; padding: 0 }` here would override every
+   Tailwind spacing utility (p-4, m-2, ...), so it must not come back. */
+
+body {
+  background-color: var(--yellow);
+  font-family: 'Montserrat', sans-serif;
+  color: var(--black);
+}
+
+.wrapper {
+  width: calc(100vw - 100px);
+  max-width: 1400px;
+  margin: 50px auto;
+  background-color: #fff;
+  border-radius: 10px;
+}
+
+.container {
+  width: 1400px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 60px;
+}

@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+/* Design tokens as Tailwind theme values: bg-orange, text-gray-text, border-gray-line, ... */
+@theme {
+  --color-orange: #fe5f1e;
+  --color-orange-dark: #ec6f2a;
+  --color-yellow: #ffdf8c;
+  --color-black: #2c2c2c;
+  --color-gray-text: #7b7b7b;
+  --color-gray-line: #f3f3f3;
+  --color-gray-bg: #f9f9f9;
+  --font-sans: 'Montserrat', sans-serif;
+}
