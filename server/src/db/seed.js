@@ -48,15 +48,20 @@ export async function seed() {
     }
 
     // The admin account comes from environment variables so that no
-    // password is ever written in the source code.
-    const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
-    if (ADMIN_EMAIL && ADMIN_PASSWORD) {
-      const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, config.bcryptRounds);
+    // password is ever written in the source code. They are the source of
+    // truth: on every seed (every deploy) the account gets exactly this
+    // password and the admin role, so changing ADMIN_PASSWORD on the hosting
+    // platform and redeploying resets it.
+    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const password = process.env.ADMIN_PASSWORD;
+    if (email && password) {
+      const passwordHash = await bcrypt.hash(password, config.bcryptRounds);
       await client.query(
         `INSERT INTO users (email, password_hash, name, role)
          VALUES ($1, $2, 'Admin', 'admin')
-         ON CONFLICT (email) DO NOTHING`,
-        [ADMIN_EMAIL.toLowerCase(), passwordHash],
+         ON CONFLICT (email) DO UPDATE
+           SET password_hash = EXCLUDED.password_hash, role = 'admin'`,
+        [email, passwordHash],
       );
     }
   });
@@ -66,8 +71,15 @@ export async function seed() {
 if (import.meta.main) {
   await seed();
   console.log('Seed data is in place.');
-  if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
-    console.log('No admin created: set ADMIN_EMAIL and ADMIN_PASSWORD in .env and run again.');
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+  if (!ADMIN_EMAIL?.trim() || !ADMIN_PASSWORD) {
+    console.log('No admin created: set ADMIN_EMAIL and ADMIN_PASSWORD and run again.');
+  } else {
+    // The password itself is never printed, only facts that help debugging.
+    console.log(`Admin account ready: ${ADMIN_EMAIL.trim().toLowerCase()} (password: ${ADMIN_PASSWORD.length} characters)`);
+    if (ADMIN_PASSWORD !== ADMIN_PASSWORD.trim()) {
+      console.log('Warning: ADMIN_PASSWORD starts or ends with a space. That space is part of the password.');
+    }
   }
   await pool.end();
 }

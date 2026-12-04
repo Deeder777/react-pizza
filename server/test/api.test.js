@@ -434,3 +434,20 @@ test('the built frontend is served for page URLs, but unknown API routes stay 40
   assert.equal(missing.status, 404);
   assert.deepEqual(missing.body, { error: 'Route not found' });
 });
+
+test('re-seeding with a new ADMIN_PASSWORD resets the admin password', async () => {
+  const { seed } = await import('../src/db/seed.js');
+  const previous = process.env.ADMIN_PASSWORD;
+  try {
+    process.env.ADMIN_PASSWORD = 'brand-new-admin-1';
+    await seed();
+    const oldLogin = await api('POST', '/api/auth/login', { body: { email: ADMIN.email, password: previous } });
+    assert.equal(oldLogin.status, 401);
+    const newLogin = await api('POST', '/api/auth/login', { body: { email: ADMIN.email, password: 'brand-new-admin-1' } });
+    assert.equal(newLogin.status, 200);
+    assert.equal(newLogin.body.user.role, 'admin');
+  } finally {
+    process.env.ADMIN_PASSWORD = previous;
+    await seed();
+  }
+});
