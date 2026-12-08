@@ -182,6 +182,15 @@ test('registration validates input', async () => {
   assert.deepEqual([...fields].sort(), ['email', 'name', 'password']);
 });
 
+test('registration rejects passwords whose UTF-8 encoding exceeds bcrypt’s 72-byte limit', async () => {
+  // 3 ASCII bytes + 35 two-byte characters = 73 bytes, but only 38 characters.
+  const res = await api('POST', '/api/auth/register', {
+    body: { email: 'unicode@test.local', name: 'Unicode', password: `Aa1${'é'.repeat(35)}` },
+  });
+  assert.equal(res.status, 400);
+  assert.ok(res.body.details.some((detail) => detail.field === 'password'));
+});
+
 test('registration refuses a password without a number', async () => {
   const res = await api('POST', '/api/auth/register', {
     body: { email: 'weak@test.local', name: 'Weak', password: 'onlyletters' },

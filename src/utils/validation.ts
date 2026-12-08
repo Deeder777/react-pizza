@@ -20,7 +20,9 @@ export function checkName(value: string): string | undefined {
 
 export function checkNewPassword(value: string): string | undefined {
   if (value.length < 8) return 'Password must be at least 8 characters';
-  if (value.length > 72) return 'Password must be at most 72 characters';
+  if (value.length > 72 || new TextEncoder().encode(value).length > 72) {
+    return 'Password must be at most 72 bytes when encoded';
+  }
   if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) {
     return 'Use at least one letter and one number';
   }

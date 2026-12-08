@@ -21,6 +21,7 @@ export const registerBody = z.object({
     .string()
     .min(8)
     .max(72)
+    .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes')
     .regex(/[A-Za-z]/, 'Password must contain a letter')
     .regex(/[0-9]/, 'Password must contain a number'),
 });
