@@ -330,6 +330,22 @@ test('orders require login and valid input', async () => {
   assert.equal(badPhone.status, 400);
   const noSuchPizza = await api('POST', '/api/orders', { token: tokens.anna, body: { ...order, items: [{ pizzaId: 999999, size: 26, type: 0, quantity: 1 }] } });
   assert.equal(noSuchPizza.status, 400);
+
+  // Individually valid lines must still respect the per-pizza limit after
+  // duplicate pizza/size/dough combinations are merged by the order route.
+  const tooManyCombined = await api('POST', '/api/orders', {
+    token: tokens.anna,
+    body: {
+      ...order,
+      items: [
+        { pizzaId: 1, size: 26, type: 0, quantity: 30 },
+        { pizzaId: 1, size: 26, type: 0, quantity: 21 },
+      ],
+    },
+  });
+  assert.equal(tooManyCombined.status, 400);
+  assert.match(tooManyCombined.body.error, /maximum 50/);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM orders')).rows[0].n, 0);
 });
 
 test('an order is priced by the server, not by the client', async () => {
