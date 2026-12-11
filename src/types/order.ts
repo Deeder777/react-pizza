@@ -2,6 +2,15 @@ export const ORDER_STATUSES = ['pending', 'preparing', 'delivering', 'completed'
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+// Keep the admin controls in sync with the server's order lifecycle rules.
+export const STATUS_TRANSITIONS = {
+  pending: ['preparing', 'cancelled'],
+  preparing: ['delivering', 'cancelled'],
+  delivering: ['completed', 'cancelled'],
+  completed: [],
+  cancelled: [],
+} as const satisfies Record<OrderStatus, readonly OrderStatus[]>;
+
 export type OrderItem = {
   pizzaId: number;
   title: string;

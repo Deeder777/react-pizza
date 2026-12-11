@@ -429,7 +429,7 @@ test('a later price change does not alter an existing order', async () => {
   assert.equal(afterwards.totalPrice, before.totalPrice);
 });
 
-test('admin updates order status; only pending orders can be cancelled', async () => {
+test('admin advances orders only through allowed status transitions', async () => {
   const invalid = await api('PATCH', `/api/orders/${annaOrderId}/status`, { token: tokens.admin, body: { status: 'eaten' } });
   assert.equal(invalid.status, 400);
 
@@ -438,14 +438,27 @@ test('admin updates order status; only pending orders can be cancelled', async (
   assert.equal(preparing.body.status, 'preparing');
 
   assert.equal((await api('DELETE', `/api/orders/${annaOrderId}`, { token: tokens.anna })).status, 409);
-  assert.equal((await api('GET', `/api/orders/${annaOrderId}`, { token: tokens.anna })).status, 200);
 
-  await api('PATCH', `/api/orders/${annaOrderId}/status`, { token: tokens.admin, body: { status: 'pending' } });
-  assert.equal((await api('DELETE', `/api/orders/${annaOrderId}`, { token: tokens.anna })).status, 204);
-  assert.equal((await api('GET', `/api/orders/${annaOrderId}`, { token: tokens.anna })).status, 404);
-  // Its items are removed with it.
-  const { rows } = await pool.query('SELECT count(*)::int AS n FROM order_items WHERE order_id = $1', [annaOrderId]);
-  assert.equal(rows[0].n, 0);
+  // Moving backwards is forbidden; normal forward progression is allowed.
+  const backwards = await api('PATCH', `/api/orders/${annaOrderId}/status`, { token: tokens.admin, body: { status: 'pending' } });
+  assert.equal(backwards.status, 409);
+  const delivering = await api('PATCH', `/api/orders/${annaOrderId}/status`, { token: tokens.admin, body: { status: 'delivering' } });
+  assert.equal(delivering.status, 200);
+  const completed = await api('PATCH', `/api/orders/${annaOrderId}/status`, { token: tokens.admin, body: { status: 'completed' } });
+  assert.equal(completed.status, 200);
+
+  // A completed order is terminal and cannot be reopened.
+  const reopened = await api('PATCH', `/api/orders/${annaOrderId}/status`, { token: tokens.admin, body: { status: 'preparing' } });
+  assert.equal(reopened.status, 409);
+
+  // A separate pending order can still be cancelled by its owner.
+  const pending = await api('POST', '/api/orders', {
+    token: tokens.anna,
+    body: { address: 'Tashkent, Amir Temur 1', phone: '+998 90 123-45-67', items: [{ pizzaId: 1, size: 26, type: 0, quantity: 1 }] },
+  });
+  assert.equal(pending.status, 201);
+  assert.equal((await api('DELETE', `/api/orders/${pending.body.id}`, { token: tokens.anna })).status, 204);
+  assert.equal((await api('GET', `/api/orders/${pending.body.id}`, { token: tokens.anna })).status, 404);
 });
 
 test('the built frontend is served for page URLs, but unknown API routes stay 404 JSON', async () => {

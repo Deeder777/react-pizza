@@ -175,7 +175,7 @@ A customer sees only their own orders; an admin sees all, newest first.
 
 ### PATCH /api/orders/:id/status (admin)
 
-`{ "status": "preparing" }` – one of `pending`, `preparing`, `delivering`, `completed`, `cancelled`.
+`{ "status": "preparing" }` – status values are `pending`, `preparing`, `delivering`, `completed`, `cancelled`. The API enforces this lifecycle: `pending → preparing` or `cancelled`; `preparing → delivering` or `cancelled`; `delivering → completed` or `cancelled`. `completed` and `cancelled` are terminal. Invalid transitions return **409**; unknown ids return **404**. The admin interface only offers the current status and valid next statuses.
 
 ### DELETE /api/orders/:id
 

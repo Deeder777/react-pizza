@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import OrderCard from '../../components/OrderCard';
 import { cancelOrder, fetchOrders, updateOrderStatus } from '../../api/orders';
-import { ORDER_STATUSES, type OrderStatus } from '../../types/order';
+import { ORDER_STATUSES, STATUS_TRANSITIONS, type OrderStatus } from '../../types/order';
 import { useAppSelector } from '../../store/hooks';
 
 // Every customer's orders. The admin moves each one through its stages.
@@ -71,7 +71,7 @@ function AdminOrdersPage() {
                       setStatus.mutate({ id: order.id, status: event.target.value as OrderStatus })
                     }
                   >
-                    {ORDER_STATUSES.map((status) => (
+                    {([order.status, ...STATUS_TRANSITIONS[order.status]] as OrderStatus[]).map((status) => (
                       <option key={status} value={status}>
                         {status}
                       </option>

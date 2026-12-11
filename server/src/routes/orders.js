@@ -135,6 +135,15 @@ ordersRouter.get('/:id', validate({ params: idParams }), async (req, res) => {
   res.json(await findOrderFor(pool, req.valid.params.id, req.user));
 });
 
+// Allowed lifecycle transitions. Terminal states cannot be reopened.
+const STATUS_TRANSITIONS = {
+  pending: ['preparing', 'cancelled'],
+  preparing: ['delivering', 'cancelled'],
+  delivering: ['completed', 'cancelled'],
+  completed: [],
+  cancelled: [],
+};
+
 // PATCH /api/orders/:id/status — admin moves an order through its stages.
 ordersRouter.patch(
   '/:id/status',
@@ -142,11 +151,22 @@ ordersRouter.patch(
   validate({ params: idParams, body: orderStatusBody }),
   async (req, res) => {
     const { id } = req.valid.params;
-    const { rowCount } = await pool.query('UPDATE orders SET status = $1 WHERE id = $2', [
-      req.valid.body.status,
-      id,
-    ]);
-    if (rowCount === 0) throw new HttpError(404, 'Order not found');
+    const { status: nextStatus } = req.valid.body;
+    const { rows } = await pool.query('SELECT status FROM orders WHERE id = $1', [id]);
+    if (rows.length === 0) throw new HttpError(404, 'Order not found');
+
+    const currentStatus = rows[0].status;
+    if (!STATUS_TRANSITIONS[currentStatus].includes(nextStatus)) {
+      throw new HttpError(409, `Cannot change order status from ${currentStatus} to ${nextStatus}`);
+    }
+
+    // Include the old status in the UPDATE to prevent two simultaneous admin
+    // requests from both advancing the same order based on stale status.
+    const { rowCount } = await pool.query(
+      'UPDATE orders SET status = $1 WHERE id = $2 AND status = $3',
+      [nextStatus, id, currentStatus],
+    );
+    if (rowCount === 0) throw new HttpError(409, 'Order status changed; reload and try again');
     res.json(await findOrderFor(pool, id, req.user));
   },
 );
