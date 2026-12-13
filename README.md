@@ -26,7 +26,7 @@ Built for **UDE5007CM Web Development** (theme: *E-Commerce Store Prototype*).
 | Frontend | React 19, TypeScript, Vite, React Router, TanStack Query (server data), Redux Toolkit (cart, login, filters), Tailwind CSS + SCSS |
 | Backend | Node.js 24, Express 5, Zod (validation), bcrypt (password hashing), jsonwebtoken (JWT), Helmet, CORS, express-rate-limit |
 | Database | PostgreSQL (`pg` driver, parameterised SQL, transactions) |
-| Testing | Node's built-in test runner, real PostgreSQL via `embedded-postgres` (25 API tests) |
+| Testing | Node's built-in test runner, real PostgreSQL via `embedded-postgres` (27 API tests) |
 | Hosting | Render (web service + managed PostgreSQL), HTTPS by Render |
 
 ## Project structure
@@ -87,7 +87,7 @@ http://localhost:3000 (Express serves the built site and the API together).
 ### Tests
 
 ```bash
-cd server && npm test          # 25 integration tests against a temporary real PostgreSQL
+cd server && npm test          # 27 integration tests against a temporary real PostgreSQL
 npm run lint && npm run build  # in the root: lint + type-check + build the frontend
 ```
 
