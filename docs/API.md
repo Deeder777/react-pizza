@@ -103,24 +103,29 @@ Example: `GET /api/pizzas?category=1&search=cheese&sort=price`
 [
   {
     "id": 2, "title": "Cheeseburger Pizza", "price": 79000, "imageUrl": "/pizzas/cheeseburger.png",
-    "rating": 8, "categoryId": 1, "sizes": [26, 30, 40], "types": [0, 1]
+    "rating": 8, "categoryId": 1,
+    "sizes": [{ "size": 26, "price": 79000 }, { "size": 30, "price": 99000 }, { "size": 40, "price": 126000 }],
+    "types": [0, 1]
   }
 ]
 ```
 
-`price` is in whole UZS. `sizes` are centimetres. `types` are dough codes: `0` = thin, `1` = traditional.
+Each entry in `sizes` is a size in centimetres with its own `price` in whole UZS. The top-level
+`price` is the cheapest size (shown as "from …" and used for sorting). `types` are dough codes: `0` = thin, `1` = traditional.
 
 ### POST /api/pizzas · PUT /api/pizzas/:id (admin)
 
 ```json
 {
-  "title": "Margherita", "price": 55000, "imageUrl": "/pizzas/cheese.png",
-  "rating": 5, "categoryId": 2, "sizes": [26, 30], "types": [0, 1]
+  "title": "Margherita", "imageUrl": "/pizzas/cheese.png",
+  "rating": 5, "categoryId": 2,
+  "sizes": [{ "size": 26, "price": 55000 }, { "size": 30, "price": 69000 }], "types": [0, 1]
 }
 ```
 
-Rules: `title` 1–100 chars; `price` integer 1–1,000,000; `imageUrl` 1–500 chars; `rating` 0–10
-(optional, default 0); `categoryId` must exist; 1–10 `sizes` between 10 and 100; 1–2 `types`.
+Rules: `title` 1–100 chars; `imageUrl` 1–500 chars; `rating` 0–10 (optional, default 0);
+`categoryId` must exist; 1–10 `sizes`, each a distinct `size` between 10 and 100 with a `price`
+integer 1–1,000,000; 1–2 `types`. No top-level `price` is sent: the server takes the cheapest size.
 
 **201** / **200** the saved pizza · **400** invalid · **401** no token · **403** not admin · **404** unknown id
 

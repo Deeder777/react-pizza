@@ -26,8 +26,9 @@ export function fetchCategories(): Promise<Category[]> {
   return apiRequest<Category[]>('/api/categories');
 }
 
-// Admin only. The same body is used for create and update.
-export type PizzaInput = Omit<Pizza, 'id'>;
+// Admin only. The same body is used for create and update. The "from"
+// price is not sent: the server takes the cheapest size.
+export type PizzaInput = Omit<Pizza, 'id' | 'price'>;
 
 export function createPizza(pizza: PizzaInput): Promise<Pizza> {
   return apiRequest<Pizza>('/api/pizzas', { method: 'POST', body: pizza });

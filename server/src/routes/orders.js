@@ -72,8 +72,7 @@ ordersRouter.post('/', validate({ body: orderBody }), async (req, res) => {
     const pizzaIds = [...new Set(items.map((item) => item.pizzaId))];
     const { rows: pizzas } = await client.query(
       `SELECT p.id,
-              p.price,
-              ARRAY(SELECT size_cm    FROM pizza_sizes       WHERE pizza_id = p.id) AS sizes,
+              (SELECT json_object_agg(size_cm, price) FROM pizza_sizes WHERE pizza_id = p.id) AS prices,
               ARRAY(SELECT dough_type FROM pizza_dough_types WHERE pizza_id = p.id) AS types
        FROM pizzas p
        WHERE p.id = ANY($1::int[])`,
@@ -87,14 +86,16 @@ ordersRouter.post('/', validate({ body: orderBody }), async (req, res) => {
       if (!pizza) {
         throw new HttpError(400, `Pizza ${line.pizzaId} does not exist`);
       }
-      if (!pizza.sizes.includes(line.size) || !pizza.types.includes(line.type)) {
+      // prices maps size (cm) to that size's price, e.g. { "26": 79000, "30": 99000 }.
+      const sizePrice = pizza.prices?.[line.size];
+      if (sizePrice === undefined || !pizza.types.includes(line.type)) {
         throw new HttpError(400, `Pizza ${line.pizzaId} is not offered in this size or dough type`);
       }
       if (line.quantity > 50) {
         throw new HttpError(400, `Too many of pizza ${line.pizzaId} in one order (maximum 50)`);
       }
-      line.unitPrice = pizza.price;
-      totalPrice += pizza.price * line.quantity;
+      line.unitPrice = sizePrice;
+      totalPrice += sizePrice * line.quantity;
     }
 
     const { rows } = await client.query(

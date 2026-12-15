@@ -42,13 +42,26 @@ export const pizzaListQuery = z.object({
   order: z.enum(['asc', 'desc']).optional(),
 });
 
+// Each size carries its own price. The pizza's "from" price is not sent:
+// the server works it out as the cheapest size.
+const pizzaSize = z.object({
+  size: z.number().int().min(10).max(100),
+  price: z.number().int().positive().max(1_000_000),
+});
+
 export const pizzaBody = z.object({
   title: z.string().trim().min(1).max(100),
-  price: z.number().int().positive().max(1_000_000),
   imageUrl: z.string().trim().min(1).max(500),
   rating: z.number().int().min(0).max(10).default(0),
   categoryId: z.number().int().positive(),
-  sizes: z.array(z.number().int().min(10).max(100)).min(1).max(10),
+  sizes: z
+    .array(pizzaSize)
+    .min(1)
+    .max(10)
+    .refine(
+      (sizes) => new Set(sizes.map((entry) => entry.size)).size === sizes.length,
+      'Each size can be listed only once',
+    ),
   types: z.array(z.union([z.literal(0), z.literal(1)])).min(1).max(2),
 });
 

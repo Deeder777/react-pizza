@@ -28,11 +28,31 @@ CREATE TABLE IF NOT EXISTS pizzas (
 
 -- A pizza is offered in several sizes and dough types. Storing them as
 -- rows (instead of an array column) keeps the schema in first normal form.
+-- Each size has its own price: the price depends on the pizza AND the size.
+-- pizzas.price above is kept as the cheapest size ("from ..." on the menu).
 CREATE TABLE IF NOT EXISTS pizza_sizes (
   pizza_id INTEGER  NOT NULL REFERENCES pizzas (id) ON DELETE CASCADE,
   size_cm  SMALLINT NOT NULL CHECK (size_cm > 0),
+  price    INTEGER  NOT NULL CHECK (price > 0),
   PRIMARY KEY (pizza_id, size_cm)
 );
+
+-- Upgrade for databases created before sizes had their own price.
+-- CREATE TABLE IF NOT EXISTS does not change an existing table, so the column
+-- is added here, filled from the pizza's base price, then made required.
+-- Every statement is safe to run again.
+ALTER TABLE pizza_sizes ADD COLUMN IF NOT EXISTS price INTEGER CHECK (price > 0);
+UPDATE pizza_sizes s
+SET price = ROUND(p.price * CASE
+                              WHEN s.size_cm <= 20 THEN 0.8
+                              WHEN s.size_cm <= 26 THEN 1.0
+                              WHEN s.size_cm <= 30 THEN 1.25
+                              WHEN s.size_cm <= 35 THEN 1.45
+                              ELSE 1.6
+                            END / 1000) * 1000
+FROM pizzas p
+WHERE p.id = s.pizza_id AND s.price IS NULL;
+ALTER TABLE pizza_sizes ALTER COLUMN price SET NOT NULL;
 
 -- dough_type: 0 = thin, 1 = traditional (same codes as the frontend).
 CREATE TABLE IF NOT EXISTS pizza_dough_types (

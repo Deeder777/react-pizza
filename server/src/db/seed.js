@@ -5,14 +5,14 @@ import { pool, withTransaction } from './pool.js';
 // The categories offered in the menu filter.
 const CATEGORIES = ['Meat', 'Vegetarian', 'Grill', 'Spicy', 'Calzone'];
 
-// Starting menu. Prices are whole Uzbek so'm (UZS); images live in the
-// frontend's public/pizzas folder.
+// Starting menu. sizes = [centimetres, price] pairs; prices are whole Uzbek
+// so'm (UZS). Images live in the frontend's public/pizzas folder.
 const PIZZAS = [
-  { title: 'Cheeseburger Pizza', price: 79000, imageUrl: '/pizzas/cheeseburger.png', sizes: [26, 30, 40], types: [0, 1], category: 'Meat', rating: 8 },
-  { title: 'Four Cheese', price: 49000, imageUrl: '/pizzas/cheese.png', sizes: [26, 30], types: [0, 1], category: 'Vegetarian', rating: 6 },
-  { title: 'Mexican', price: 89000, imageUrl: '/pizzas/mexican.png', sizes: [26, 30, 40], types: [1], category: 'Spicy', rating: 7 },
-  { title: 'Asian Shrimp', price: 95000, imageUrl: '/pizzas/shrimp.png', sizes: [26, 30, 40], types: [0, 1], category: 'Meat', rating: 9 },
-  { title: 'Cheesy Chicken', price: 77000, imageUrl: '/pizzas/chicken.png', sizes: [26, 30, 40], types: [0, 1], category: 'Grill', rating: 5 },
+  { title: 'Cheeseburger Pizza', imageUrl: '/pizzas/cheeseburger.png', sizes: [[26, 79000], [30, 99000], [40, 126000]], types: [0, 1], category: 'Meat', rating: 8 },
+  { title: 'Four Cheese', imageUrl: '/pizzas/cheese.png', sizes: [[26, 49000], [30, 61000]], types: [0, 1], category: 'Vegetarian', rating: 6 },
+  { title: 'Mexican', imageUrl: '/pizzas/mexican.png', sizes: [[26, 89000], [30, 111000], [40, 142000]], types: [1], category: 'Spicy', rating: 7 },
+  { title: 'Asian Shrimp', imageUrl: '/pizzas/shrimp.png', sizes: [[26, 95000], [30, 119000], [40, 152000]], types: [0, 1], category: 'Meat', rating: 9 },
+  { title: 'Cheesy Chicken', imageUrl: '/pizzas/chicken.png', sizes: [[26, 77000], [30, 96000], [40, 123000]], types: [0, 1], category: 'Grill', rating: 5 },
 ];
 
 // Fills an empty database with categories, pizzas and one admin account.
@@ -29,16 +29,19 @@ export async function seed() {
     const { rows } = await client.query('SELECT EXISTS (SELECT 1 FROM pizzas) AS "hasPizzas"');
     if (!rows[0].hasPizzas) {
       for (const pizza of PIZZAS) {
+        // pizzas.price holds the cheapest size, shown as "from ..." on the menu.
+        const fromPrice = Math.min(...pizza.sizes.map(([, price]) => price));
         const inserted = await client.query(
           `INSERT INTO pizzas (title, price, image_url, rating, category_id)
            VALUES ($1, $2, $3, $4, (SELECT id FROM categories WHERE name = $5))
            RETURNING id`,
-          [pizza.title, pizza.price, pizza.imageUrl, pizza.rating, pizza.category],
+          [pizza.title, fromPrice, pizza.imageUrl, pizza.rating, pizza.category],
         );
         const pizzaId = inserted.rows[0].id;
         await client.query(
-          'INSERT INTO pizza_sizes (pizza_id, size_cm) SELECT $1, unnest($2::smallint[])',
-          [pizzaId, pizza.sizes],
+          `INSERT INTO pizza_sizes (pizza_id, size_cm, price)
+           SELECT $1, unnest($2::smallint[]), unnest($3::int[])`,
+          [pizzaId, pizza.sizes.map(([size]) => size), pizza.sizes.map(([, price]) => price)],
         );
         await client.query(
           'INSERT INTO pizza_dough_types (pizza_id, dough_type) SELECT $1, unnest($2::smallint[])',

@@ -1,13 +1,19 @@
+// One size of a pizza and what it costs.
+export type PizzaSize = {
+  size: number; // centimetres, e.g. 26
+  price: number; // whole UZS
+};
+
 // One pizza exactly as GET /api/pizzas returns it.
 export type Pizza = {
   id: number;
   title: string;
-  price: number; // whole UZS
+  price: number; // cheapest size in whole UZS, shown as "from ..."
   imageUrl: string;
   rating: number; // 0-10, used for "sort by popularity"
   categoryId: number;
   // Not every pizza offers every size/dough combo, so these are arrays.
-  sizes: number[]; // centimetres, e.g. [26, 30, 40]
+  sizes: PizzaSize[]; // sorted by size, each with its own price
   types: number[]; // dough codes, see DOUGH_TYPES
 };
 

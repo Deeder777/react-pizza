@@ -7,8 +7,9 @@ import { idParams, pizzaBody, pizzaListQuery } from '../schemas.js';
 
 export const pizzasRouter = Router();
 
-// One pizza in the shape the frontend's Pizza type expects. Sizes and
-// dough types live in their own tables and are folded back into arrays.
+// One pizza in the shape the frontend's Pizza type expects. Sizes (each
+// with its own price) and dough types live in their own tables and are
+// folded back into arrays. p.price is the cheapest size, for "from ...".
 const PIZZA_SELECT = `
   SELECT p.id,
          p.title,
@@ -16,7 +17,11 @@ const PIZZA_SELECT = `
          p.image_url   AS "imageUrl",
          p.rating,
          p.category_id AS "categoryId",
-         ARRAY(SELECT size_cm    FROM pizza_sizes       WHERE pizza_id = p.id ORDER BY size_cm)    AS sizes,
+         COALESCE(
+           (SELECT json_agg(json_build_object('size', size_cm, 'price', price) ORDER BY size_cm)
+            FROM pizza_sizes WHERE pizza_id = p.id),
+           '[]'
+         ) AS sizes,
          ARRAY(SELECT dough_type FROM pizza_dough_types WHERE pizza_id = p.id ORDER BY dough_type) AS types
   FROM pizzas p`;
 
@@ -30,13 +35,19 @@ async function findPizza(db, id) {
   return rows[0];
 }
 
+// The menu shows "from <cheapest size>", and sorting by price uses it too.
+function fromPrice(sizes) {
+  return Math.min(...sizes.map((entry) => entry.price));
+}
+
 async function replaceOptions(client, pizzaId, sizes, types) {
   await client.query('DELETE FROM pizza_sizes WHERE pizza_id = $1', [pizzaId]);
   await client.query('DELETE FROM pizza_dough_types WHERE pizza_id = $1', [pizzaId]);
-  // Sets remove duplicates such as sizes: [26, 26].
+  // Duplicate sizes are already refused by the schema.
   await client.query(
-    'INSERT INTO pizza_sizes (pizza_id, size_cm) SELECT $1, unnest($2::smallint[])',
-    [pizzaId, [...new Set(sizes)]],
+    `INSERT INTO pizza_sizes (pizza_id, size_cm, price)
+     SELECT $1, unnest($2::smallint[]), unnest($3::int[])`,
+    [pizzaId, sizes.map((entry) => entry.size), sizes.map((entry) => entry.price)],
   );
   await client.query(
     'INSERT INTO pizza_dough_types (pizza_id, dough_type) SELECT $1, unnest($2::smallint[])',
@@ -91,14 +102,14 @@ const adminOnly = [requireAuth, requireRole('admin')];
 
 // POST /api/pizzas
 pizzasRouter.post('/', adminOnly, validate({ body: pizzaBody }), async (req, res) => {
-  const { title, price, imageUrl, rating, categoryId, sizes, types } = req.valid.body;
+  const { title, imageUrl, rating, categoryId, sizes, types } = req.valid.body;
 
   const pizza = await withTransaction(async (client) => {
     await assertCategoryExists(client, categoryId);
     const { rows } = await client.query(
       `INSERT INTO pizzas (title, price, image_url, rating, category_id)
        VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [title, price, imageUrl, rating, categoryId],
+      [title, fromPrice(sizes), imageUrl, rating, categoryId],
     );
     await replaceOptions(client, rows[0].id, sizes, types);
     return findPizza(client, rows[0].id);
@@ -114,7 +125,7 @@ pizzasRouter.put(
   validate({ params: idParams, body: pizzaBody }),
   async (req, res) => {
     const { id } = req.valid.params;
-    const { title, price, imageUrl, rating, categoryId, sizes, types } = req.valid.body;
+    const { title, imageUrl, rating, categoryId, sizes, types } = req.valid.body;
 
     const pizza = await withTransaction(async (client) => {
       await assertCategoryExists(client, categoryId);
@@ -122,7 +133,7 @@ pizzasRouter.put(
         `UPDATE pizzas
          SET title = $1, price = $2, image_url = $3, rating = $4, category_id = $5
          WHERE id = $6`,
-        [title, price, imageUrl, rating, categoryId, id],
+        [title, fromPrice(sizes), imageUrl, rating, categoryId, id],
       );
       if (rowCount === 0) throw new HttpError(404, 'Pizza not found');
       await replaceOptions(client, id, sizes, types);

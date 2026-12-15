@@ -8,52 +8,58 @@ import { BUILT_IN_IMAGES, DOUGH_TYPES, SIZE_OPTIONS, type Pizza } from '../../ty
 import { isValid, serverFieldErrors, type Errors } from '../../utils/validation';
 
 // The form keeps numbers as text while the user types them.
+// sizes maps each chosen size (cm) to the price typed for it.
 type PizzaForm = {
   title: string;
-  price: string;
   imageUrl: string;
   rating: string;
   categoryId: string;
-  sizes: number[];
+  sizes: Record<number, string>;
   types: number[];
 };
 
 const EMPTY_FORM: PizzaForm = {
   title: '',
-  price: '',
   imageUrl: BUILT_IN_IMAGES[0],
   rating: '5',
   categoryId: '',
-  sizes: [26, 30, 40],
+  sizes: { 26: '', 30: '', 40: '' },
   types: [0, 1],
 };
 
 function toForm(pizza: Pizza): PizzaForm {
   return {
     title: pizza.title,
-    price: String(pizza.price),
     imageUrl: pizza.imageUrl,
     rating: String(pizza.rating),
     categoryId: String(pizza.categoryId),
-    sizes: pizza.sizes,
+    sizes: Object.fromEntries(pizza.sizes.map((option) => [option.size, String(option.price)])),
     types: pizza.types,
   };
 }
 
+// Chosen sizes in ascending order.
+function chosenSizes(form: PizzaForm): number[] {
+  return Object.keys(form.sizes)
+    .map(Number)
+    .sort((a, b) => a - b);
+}
+
+function isValidPrice(text: string): boolean {
+  const price = Number(text);
+  return text.trim() !== '' && Number.isInteger(price) && price > 0 && price <= 1_000_000;
+}
+
 // Same rules as pizzaBody in server/src/schemas.js.
 function validatePizza(form: PizzaForm): Errors<PizzaForm> {
-  const price = Number(form.price);
   const rating = Number(form.rating);
+  const sizes = chosenSizes(form);
   const imageUrl = form.imageUrl.trim();
   return {
     title: !form.title.trim()
       ? 'Title is required'
       : form.title.trim().length > 100
         ? 'Title must be at most 100 characters'
-        : undefined,
-    price:
-      !Number.isInteger(price) || price <= 0 || price > 1_000_000
-        ? 'Price must be a whole number of UZS between 1 and 1,000,000'
         : undefined,
     imageUrl:
       !imageUrl || imageUrl.length > 500
@@ -66,13 +72,27 @@ function validatePizza(form: PizzaForm): Errors<PizzaForm> {
         ? 'Rating must be a whole number from 0 to 10'
         : undefined,
     categoryId: form.categoryId ? undefined : 'Choose a category',
-    sizes: form.sizes.length ? undefined : 'Choose at least one size',
+    sizes: !sizes.length
+      ? 'Choose at least one size'
+      : sizes.some((size) => !isValidPrice(form.sizes[size]))
+        ? 'Each size needs a price: a whole number of UZS between 1 and 1,000,000'
+        : undefined,
     types: form.types.length ? undefined : 'Choose at least one dough',
   };
 }
 
 function toggle(list: number[], value: number): number[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value].sort((a, b) => a - b);
+}
+
+// Adds a size with an empty price, or removes it with its price.
+function toggleSize(sizes: Record<number, string>, size: number): Record<number, string> {
+  if (size in sizes) {
+    const rest = { ...sizes };
+    delete rest[size];
+    return rest;
+  }
+  return { ...sizes, [size]: '' };
 }
 
 // Loads the pizza (when editing) and then shows the form.
@@ -130,11 +150,10 @@ function PizzaFormFields({ pizzaId, initial }: { pizzaId: number | null; initial
     if (!isValid(found)) return;
     save.mutate({
       title: form.title.trim(),
-      price: Number(form.price),
       imageUrl: form.imageUrl.trim(),
       rating: Number(form.rating),
       categoryId: Number(form.categoryId),
-      sizes: form.sizes,
+      sizes: chosenSizes(form).map((size) => ({ size, price: Number(form.sizes[size]) })),
       types: form.types,
     });
   };
@@ -159,17 +178,6 @@ function PizzaFormFields({ pizzaId, initial }: { pizzaId: number | null; initial
         />
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormField
-            label="Price (UZS)"
-            name="price"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            step={1000}
-            value={form.price}
-            error={errors.price}
-            onChange={(event) => update('price', event.target.value)}
-          />
           <FormField
             label="Rating (0–10)"
             name="rating"
@@ -201,20 +209,39 @@ function PizzaFormFields({ pizzaId, initial }: { pizzaId: number | null; initial
         </label>
 
         <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Sizes</legend>
+          <legend className="mb-2 text-sm font-semibold">Sizes and prices (UZS)</legend>
           <div className="flex flex-wrap gap-2">
             {SIZE_OPTIONS.map((size) => (
-              <label key={size} className={chipClass(form.sizes.includes(size))}>
+              <label key={size} className={chipClass(size in form.sizes)}>
                 <input
                   type="checkbox"
                   className="sr-only"
-                  checked={form.sizes.includes(size)}
-                  onChange={() => update('sizes', toggle(form.sizes, size))}
+                  checked={size in form.sizes}
+                  onChange={() => update('sizes', toggleSize(form.sizes, size))}
                 />
                 {size} cm
               </label>
             ))}
           </div>
+          {chosenSizes(form).length > 0 && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {chosenSizes(form).map((size) => (
+                <label key={size} className="block">
+                  <span className="mb-1 block text-xs font-semibold text-gray-text">{size} cm price</span>
+                  <input
+                    name={`price-${size}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    step={1000}
+                    className={`input ${errors.sizes && !isValidPrice(form.sizes[size]) ? 'input-error' : ''}`}
+                    value={form.sizes[size]}
+                    onChange={(event) => update('sizes', { ...form.sizes, [size]: event.target.value })}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
           {errors.sizes && <span className="mt-1 block text-xs text-red-600">{errors.sizes}</span>}
         </fieldset>
 

@@ -14,7 +14,9 @@ type PizzaBlockProps = {
 function PizzaBlock({ pizza }: PizzaBlockProps) {
   // Each card remembers its OWN dough and size selection.
   const [activeType, setActiveType] = useState(pizza.types[0]);
-  const [activeSize, setActiveSize] = useState(pizza.sizes[0]);
+  const [activeSize, setActiveSize] = useState(pizza.sizes[0]?.size);
+  // The price shown and added to the cart is the price of the chosen size.
+  const activePrice = pizza.sizes.find((option) => option.size === activeSize)?.price ?? pizza.price;
   const dispatch = useAppDispatch();
 
   // How many of this pizza (any size or dough) are already in the cart.
@@ -30,7 +32,7 @@ function PizzaBlock({ pizza }: PizzaBlockProps) {
         id: getCartItemId(pizza.id, activeType, activeSize),
         pizzaId: pizza.id,
         title: pizza.title,
-        price: pizza.price,
+        price: activePrice,
         imageUrl: pizza.imageUrl,
         type: activeType,
         size: activeSize,
@@ -67,7 +69,7 @@ function PizzaBlock({ pizza }: PizzaBlockProps) {
           ))}
         </ul>
         <ul aria-label="Size">
-          {pizza.sizes.map((size) => (
+          {pizza.sizes.map(({ size }) => (
             <li key={size}>
               <button
                 type="button"
@@ -83,7 +85,7 @@ function PizzaBlock({ pizza }: PizzaBlockProps) {
       </div>
 
       <div className="pizza-block__bottom">
-        <div className="pizza-block__price">from {formatPrice(pizza.price)}</div>
+        <div className="pizza-block__price">{formatPrice(activePrice)}</div>
         <button type="button" className="pizza-block__add" onClick={handleAdd}>
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
             <path d="M6 1v10M1 6h10" stroke="white" strokeWidth="1.6" strokeLinecap="round" />

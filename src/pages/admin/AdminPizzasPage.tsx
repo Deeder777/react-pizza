@@ -63,9 +63,9 @@ function AdminPizzasPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3">{categoryName(pizza.categoryId)}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{formatPrice(pizza.price)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">from {formatPrice(pizza.price)}</td>
                   <td className="px-4 py-3 text-gray-text">
-                    {pizza.sizes.join(', ')} cm · {pizza.types.map((type) => DOUGH_TYPES[type]).join(', ')}
+                    {pizza.sizes.map((option) => option.size).join(', ')} cm · {pizza.types.map((type) => DOUGH_TYPES[type]).join(', ')}
                   </td>
                   <td className="px-4 py-3">{pizza.rating}/10</td>
                   <td className="px-4 py-3">

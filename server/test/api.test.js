@@ -133,8 +133,11 @@ test('a pizza has the shape the frontend expects', async () => {
   assert.deepEqual(Object.keys(body[0]).sort(), [
     'categoryId', 'id', 'imageUrl', 'price', 'rating', 'sizes', 'title', 'types',
   ]);
-  assert.equal(body[0].price, 49000);
-  assert.deepEqual(body[0].sizes, [26, 30]);
+  assert.equal(body[0].price, 49000); // cheapest size, shown as "from ..."
+  assert.deepEqual(body[0].sizes, [
+    { size: 26, price: 49000 },
+    { size: 30, price: 61000 },
+  ]);
   assert.deepEqual(body[0].types, [0, 1]);
 });
 
@@ -265,7 +268,7 @@ test('a token signed with another secret is refused', async () => {
 let newPizzaId;
 
 test('menu changes: 401 without token, 403 for customers', async () => {
-  const pizza = { title: 'Margherita', price: 300, imageUrl: '/pizzas/cheese.png', categoryId: 1, sizes: [26], types: [0] };
+  const pizza = { title: 'Margherita', imageUrl: '/pizzas/cheese.png', categoryId: 1, sizes: [{ size: 26, price: 300 }], types: [0] };
   assert.equal((await api('POST', '/api/pizzas', { body: pizza })).status, 401);
   assert.equal((await api('POST', '/api/pizzas', { body: pizza, token: tokens.anna })).status, 403);
   assert.equal((await api('PUT', '/api/pizzas/1', { body: pizza, token: tokens.anna })).status, 403);
@@ -277,40 +280,63 @@ test('admin creates, updates and deletes a pizza', async () => {
 
   const invalid = await api('POST', '/api/pizzas', {
     token: tokens.admin,
-    body: { title: '', price: -5, imageUrl: '/x.png', categoryId, sizes: [], types: [7] },
+    body: { title: '', imageUrl: '/x.png', categoryId, sizes: [], types: [7] },
   });
   assert.equal(invalid.status, 400);
 
   const badCategory = await api('POST', '/api/pizzas', {
     token: tokens.admin,
-    body: { title: 'X', price: 100, imageUrl: '/x.png', categoryId: 99999, sizes: [26], types: [0] },
+    body: { title: 'X', imageUrl: '/x.png', categoryId: 99999, sizes: [{ size: 26, price: 100 }], types: [0] },
   });
   assert.equal(badCategory.status, 400);
 
+  // A size without a valid price, or the same size twice, is refused.
+  const badSizePrice = await api('POST', '/api/pizzas', {
+    token: tokens.admin,
+    body: { title: 'X', imageUrl: '/x.png', categoryId, sizes: [{ size: 26, price: -5 }], types: [0] },
+  });
+  assert.equal(badSizePrice.status, 400);
+  const duplicateSize = await api('POST', '/api/pizzas', {
+    token: tokens.admin,
+    body: { title: 'X', imageUrl: '/x.png', categoryId, sizes: [{ size: 26, price: 300 }, { size: 26, price: 400 }], types: [0] },
+  });
+  assert.equal(duplicateSize.status, 400);
+
   const created = await api('POST', '/api/pizzas', {
     token: tokens.admin,
-    body: { title: 'Margherita', price: 300, imageUrl: '/pizzas/cheese.png', categoryId, sizes: [30, 26, 26], types: [0] },
+    body: {
+      title: 'Margherita',
+      imageUrl: '/pizzas/cheese.png',
+      categoryId,
+      sizes: [{ size: 30, price: 350 }, { size: 26, price: 300 }],
+      types: [0],
+    },
   });
   assert.equal(created.status, 201);
-  assert.deepEqual(created.body.sizes, [26, 30]);
+  // Sizes come back sorted, each with its own price; price = cheapest size.
+  assert.deepEqual(created.body.sizes, [
+    { size: 26, price: 300 },
+    { size: 30, price: 350 },
+  ]);
+  assert.equal(created.body.price, 300);
   assert.equal(created.body.rating, 0);
   newPizzaId = created.body.id;
   assert.equal(created.headers.get('location'), `/api/pizzas/${newPizzaId}`);
 
   const updated = await api('PUT', `/api/pizzas/${newPizzaId}`, {
     token: tokens.admin,
-    body: { title: 'Margherita XL', price: 350, imageUrl: '/pizzas/cheese.png', rating: 4, categoryId, sizes: [40], types: [0, 1] },
+    body: { title: 'Margherita XL', imageUrl: '/pizzas/cheese.png', rating: 4, categoryId, sizes: [{ size: 40, price: 450 }], types: [0, 1] },
   });
   assert.equal(updated.status, 200);
   assert.equal(updated.body.title, 'Margherita XL');
-  assert.equal(updated.body.price, 350);
-  assert.deepEqual(updated.body.sizes, [40]);
+  assert.equal(updated.body.price, 450);
+  assert.deepEqual(updated.body.sizes, [{ size: 40, price: 450 }]);
   assert.deepEqual(updated.body.types, [0, 1]);
 
   const fetched = await api('GET', `/api/pizzas/${newPizzaId}`);
   assert.deepEqual(fetched.body, updated.body);
 
-  assert.equal((await api('PUT', '/api/pizzas/999999', { token: tokens.admin, body: { title: 'X', price: 100, imageUrl: '/x.png', categoryId, sizes: [26], types: [0] } })).status, 404);
+  assert.equal((await api('PUT', '/api/pizzas/999999', { token: tokens.admin, body: { title: 'X', imageUrl: '/x.png', categoryId, sizes: [{ size: 26, price: 100 }], types: [0] } })).status, 404);
 
   assert.equal((await api('DELETE', `/api/pizzas/${newPizzaId}`, { token: tokens.admin })).status, 204);
   assert.equal((await api('GET', `/api/pizzas/${newPizzaId}`)).status, 404);
@@ -348,10 +374,10 @@ test('orders require login and valid input', async () => {
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM orders')).rows[0].n, 0);
 });
 
-test('an order is priced by the server, not by the client', async () => {
+test('an order is priced by the server per size, not by the client', async () => {
   const pizzas = (await api('GET', '/api/pizzas?sort=price')).body;
   const cheese = pizzas.find((pizza) => pizza.price === 49000); // sizes 26, 30
-  const mexican = pizzas.find((pizza) => pizza.price === 89000); // traditional dough only
+  const mexican = pizzas.find((pizza) => pizza.price === 89000); // traditional dough only; 40 cm costs 142000
 
   // Mexican pizza is not offered with thin dough; cheese not in 40 cm.
   const wrongDough = await api('POST', '/api/orders', {
@@ -381,7 +407,9 @@ test('an order is priced by the server, not by the client', async () => {
   });
   assert.equal(res.status, 201);
   assert.equal(res.body.status, 'pending');
-  assert.equal(res.body.totalPrice, 49000 * 3 + 89000);
+  // 26 cm cheese at its 26 cm price, 40 cm Mexican at its (higher) 40 cm price.
+  assert.equal(res.body.totalPrice, 49000 * 3 + 142000);
+  assert.equal(res.body.items[1].unitPrice, 142000);
   assert.equal(res.body.items.length, 2);
   assert.deepEqual(res.body.items[0], {
     pizzaId: cheese.id, title: 'Four Cheese', imageUrl: '/pizzas/cheese.png', size: 26, type: 0, quantity: 3, unitPrice: 49000,
@@ -420,9 +448,11 @@ test('a pizza that has been ordered cannot be deleted', async () => {
 test('a later price change does not alter an existing order', async () => {
   const before = (await api('GET', `/api/orders/${annaOrderId}`, { token: tokens.anna })).body;
   const cheese = (await api('GET', `/api/pizzas/${before.items[0].pizzaId}`)).body;
-  const { id: _id, ...fields } = cheese;
-  const raised = await api('PUT', `/api/pizzas/${cheese.id}`, { token: tokens.admin, body: { ...fields, price: 999 } });
+  const { id: _id, price: _price, ...fields } = cheese;
+  const sizes = fields.sizes.map((option) => ({ ...option, price: 999 }));
+  const raised = await api('PUT', `/api/pizzas/${cheese.id}`, { token: tokens.admin, body: { ...fields, sizes } });
   assert.equal(raised.status, 200);
+  assert.equal(raised.body.price, 999);
 
   const afterwards = (await api('GET', `/api/orders/${annaOrderId}`, { token: tokens.anna })).body;
   assert.equal(afterwards.items[0].unitPrice, 49000);
