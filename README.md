@@ -91,6 +91,20 @@ cd server && npm test          # 27 integration tests against a temporary real P
 npm run lint && npm run build  # in the root: lint + type-check + build the frontend
 ```
 
+## Deployment (Vercel)
+
+The same code also runs on Vercel: the React app is served as static files and the Express app
+runs as one serverless function (`api/index.js`), configured in `vercel.json`.
+
+1. Push this repository to GitHub.
+2. In Vercel: **Add New → Project**, import the repository (framework: Vite; the settings come from `vercel.json`).
+3. Add a PostgreSQL database: project **Storage → Create Database → Neon** (or any PostgreSQL),
+   connected to the project. It adds `DATABASE_URL`.
+4. In **Settings → Environment Variables** add: `DATABASE_SSL=true`, `DB_POOL_MAX=2`,
+   `JWT_SECRET` (48+ random bytes, see above), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and
+   `CORS_ORIGIN` = the project URL, e.g. `https://react-pizza.vercel.app`.
+5. **Redeploy**. The build creates the tables and seeds the menu, then the site is live over HTTPS.
+
 ## Deployment (Render)
 
 1. Push this repository to GitHub.

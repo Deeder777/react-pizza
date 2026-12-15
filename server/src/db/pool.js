@@ -8,7 +8,9 @@ export const pool = new pg.Pool({
   // Hosted PostgreSQL (Render, Railway) encrypts the connection but uses a
   // certificate Node cannot verify against its built-in CA list.
   ssl: config.databaseSsl ? { rejectUnauthorized: false } : false,
-  max: 10,
+  // Serverless hosts (Vercel) start many small instances, so each one keeps
+  // only a few connections; a long-running server (Render) can keep more.
+  max: config.dbPoolMax,
 });
 
 // Runs `work` inside a transaction: every statement commits together,

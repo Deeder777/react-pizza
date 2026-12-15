@@ -23,6 +23,7 @@ export const config = {
 
   databaseUrl: required('DATABASE_URL'),
   databaseSsl: process.env.DATABASE_SSL === 'true',
+  dbPoolMax: Number(process.env.DB_POOL_MAX ?? 10),
 
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
